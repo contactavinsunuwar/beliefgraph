@@ -6,7 +6,7 @@
 [hidden]{display:none!important}nav{display:flex;gap:6px;margin:20px 0;flex-wrap:wrap}nav a{font-size:14px;font-weight:600;padding:10px 17px;text-decoration:none;border-radius:8px;background:#e0eae6}nav a[aria-current=true]{color:white;background:#134c4b}
 #network{position:static;display:block;width:100%;height:auto;min-width:850px}#netbox{overflow:auto}#network .arc,#network .vertex{cursor:pointer;transition:opacity .14s}#network .arc:hover{stroke-width:5;stroke-opacity:1}#network .vertex:hover rect,#network .vertex:focus rect{stroke:#155958;stroke-width:2px}.tools button,#related button,#aft button{width:auto;padding:8px 14px;font-size:14px}.tools,#related,#aft{display:flex;gap:8px;flex-wrap:wrap}#related button,#aft button{background:#f1f6f4}#aft button{width:100%;display:flex;justify-content:space-between;gap:20px}#aft button:disabled{background:#f6f4ee;cursor:default;color:#665f56}#aft b{white-space:nowrap}summary{cursor:pointer;color:#106256;font-weight:600}#selection{border-top:1px solid #d9e3df;padding:14px 0 0}#selection h2{font-size:20px}#netbox{margin:10px 0}.sub{padding:10px;background:#f6f3e9;border-radius:8px;font-size:14px}#jump{color:#146358;font-weight:bold}#sourcesTop{scroll-margin-top:12px}
 </style>
-<nav><a href="#explore">Evidence explorer</a><a href="#graph"><span id="navcount">10 × 15</span> graph</a><a href="#afterlife">Afterlife index</a><a href="#audit">Coverage</a></nav><style>
+<nav><a href="#explore">Evidence explorer</a><a href="#graph"><span id="navcount">10 × 15</span> graph</a><a href="#analysis">Analysis</a><a href="#afterlife">Afterlife index</a><a href="#audit">Coverage</a></nav><style>
 #auditList button{display:flex;gap:14px;justify-content:space-between;align-items:center;margin:5px 0;font-size:14px}
 #auditList span{color:#176c57;font-size:12px;font-weight:700;min-width:90px;text-align:right}
 #auditList button:disabled{background:#f4f5f3;color:#546165;cursor:default}
@@ -21,6 +21,45 @@
 <p id="auditCounts" aria-live="polite" class="sub"></p><div id="auditList"></div>
 </section></div>
 
+<style>
+#analysis button{width:auto;padding:7px 11px;font-size:13px}#analysis a{color:#106358;font-weight:600}
+#analysis .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:2px;background:#315556;border-radius:12px;overflow:hidden;margin:18px 0}
+.tiles div{padding:15px;background:#143e40;color:#d6eeeb;font-size:13px}.tiles strong{display:block;color:white;font:30px Georgia}
+#analysis .scroll{overflow:auto;max-height:540px}#analysis table{border-spacing:3px;font-size:13px;width:max-content}
+#analysis th{background:white;position:sticky;left:0;text-align:left;padding:4px;z-index:1}
+#analysis thead th{top:0;text-align:center;z-index:2}#analysis thead th:first-child{z-index:3}
+#heat button{width:47px;padding:8px 0;border:0;text-align:center;border-radius:5px;font-variant-numeric:tabular-nums}
+#heat button:hover,#heat button.chosen{outline:3px solid #dc842f;outline-offset:-2px}
+#analysis .note{padding:14px;background:#f1f6f3;border-left:3px solid #228573;margin:14px 0}
+#analysis .row{border-top:1px solid #dbe5e0;padding:10px 0;display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+#analysis .row span{flex:1 1 240px}#analysis select{width:auto;max-width:100%}#analysis summary{cursor:pointer;font-weight:600;padding:10px 0}
+#analysis .bar{background:#167469;height:9px;border-radius:8px;max-width:100%}
+#analysis .bars{display:grid;grid-template-columns:minmax(110px,1fr) 2fr 30px;align-items:center;gap:9px;font-size:13px}
+</style>
+<div id="analysis" hidden>
+<section>
+<div class="flex"><small>Graph theory &nbsp; / &nbsp; Evidence network</small><a href="#graph" id="changeSet">Change traditions ↗</a></div>
+<h2>What connects these traditions?</h2>
+<div class="flex"><label>Analyze <select id="domain"><option value="full">Full catalogue</option><option value="shown">Ideas shown on graph</option></select></label>
+<label><input type="checkbox" id="withRules"> Include inferred links</label>
+<button id="pairsCSV">Export pairs ↓</button></div>
+<div id="statsA" class="tiles"></div><div id="story"></div>
+<p class="hint">Each positive link counts once. Missing documentation and scoped rejections contribute no positive links. Unequal research coverage and overlapping definitions can change the results. Degree measures documentation, never importance or agreement among all adherents.</p>
+</section>
+<section id="pairPanel"><div class="flex"><h2>Pairwise overlap</h2><label>Cell value <select id="score"><option value="shared">Shared ideas</option><option value="j">Jaccard %</option><option value="cycles">4-cycles</option></select></label></div>
+<p id="reading"></p><p class="hint">Choose a cell to inspect its evidence. Numbers across the top match the numbered rows. Darker cells have higher values in this view.</p>
+<div class="scroll" id="heat"></div>
+<div id="pairView"></div></section>
+<section id="blocks"><small>Maximal complete bipartite subgraphs</small><h2>Shared sets of ideas</h2>
+<p>Every group in a set connects to every idea listed. Adding any other selected group or idea would break that property. Sets may overlap.</p>
+<div id="blockList"></div></section>
+<section><small>Degree distribution by group</small><h2>How much is documented?</h2><div id="bars" class="bars"></div>
+<details><summary>How to interpret the calculations</summary>
+<p>For groups A and B, their neighbors are all ideas linked to each. Let k count common neighbors and u count distinct ideas across both. Jaccard overlap equals k / u and is undefined when u is zero. A zero score cannot establish disagreement.</p>
+<p>Each pair of common neighbors forms one 4-cycle with A and B. This gives k(k − 1) / 2 cycles per pair. Summing over unordered pairs counts each cycle once. A single broad idea can connect many groups but cannot form a cycle alone.</p>
+<p>Density divides the link count by groups × ideas in the chosen domain, including unlinked ideas. The graph view can favor high-degree ideas. The direct comparison holds the current idea list fixed. Derived links may follow from more specific claims and are dependent on their sources. Grouping different communities can produce patterns that no single community exhibits.</p>
+</details></section>
+</div>
 <div id="compare" hidden><section>
 <div class="flex"><small><span id="count" aria-live="polite"></span></small><div class="tools"><button id="pray">Trace prayer</button><button id="focusH">Hinduism × heaven</button><button id="clear">Clear highlight</button></div></div>
 <h2>Shared ideas by degree</h2>
@@ -33,8 +72,8 @@
 <p class="hint">Numbers count visible connections. Solid lines show source support. Dashed lines show reported practices. Purple dots show links supported only by inference. Degree counts each tradition once. A missing line means no positive link in this view. See Coverage for scoped rejections. Line widths carry no importance score.</p>
 <div id="selection" aria-live="polite"><h2 id="picked"></h2><div id="related"></div></div>
 </section><section><details><summary>How selection and ranking work</summary>
-<p>The default comparison keeps the ten groups from Phase 6.1. The 15 ideas appear in the most selected groups, with ties settled by code. Changing the selection recalculates the highest-degree ideas, up to 15. Keeping the original set retains zero-degree ideas. Each group counts once per idea. Historical and philosophical records are optional. Changes affect this graph only and reset on reload. The afterlife index keeps its original ten groups. Counts reflect this sample and its focus on afterlife teachings. They cannot measure popularity or fundamental importance.</p>
-<p>One positive source or practice report within a group is enough for a link. A denomination, passage or historical account cannot speak for every member. Open the evidence to check the actual audience. No parent scores were computed. The separate Christian traditions are grouped for navigation. The same applies to schools within other traditions.</p><p class="hint">The original ten remain the default to compare releases. The graph toggle changes the visible graph only. The coverage page always reports both layers.</p></details></section></div>
+<p>The default comparison keeps the ten groups from Phase 6.1. The 15 ideas appear in the most selected groups, with ties settled by code. Changing the selection recalculates the highest-degree ideas, up to 15. Keeping the original set retains zero-degree ideas. Each group counts once per idea. Historical and philosophical records are optional. The Analysis page uses this selection. Reloading restores the defaults. The afterlife index keeps its original ten groups. Counts reflect this sample and its focus on afterlife teachings. They cannot measure popularity or fundamental importance.</p>
+<p>One positive source or practice report within a group is enough for a link. A denomination, passage or historical account cannot speak for every member. Open the evidence to check the actual audience. No parent scores were computed. The separate Christian traditions are grouped for navigation. The same applies to schools within other traditions.</p><p class="hint">The original ten remain the default to compare releases. The inference toggle is shared with Analysis. The coverage page always reports both layers.</p></details></section></div>
 <div id="after" hidden><section><small>25 propositions · direct evidence only</small><h2>Death and the afterlife</h2><p>Choose a statement to see the available contexts. Held records require additional review. Missing evidence remains unknown.</p><style>#coverage{border-collapse:separate;border-spacing:2px;font-size:12px;min-width:100%;text-align:center}#coverage th{padding:6px;background:#f4f6f3;max-width:150px}#coverage th:first-child{position:sticky;left:0;min-width:190px;text-align:left;max-width:240px}#coverage td{background:#f7f7f4;color:#82958f}#coverage button{font-size:13px;text-align:center;background:#d8f1e7;color:#145d55;padding:6px}#coverage button[aria-label$=" R"]{background:#f7e4d9;color:#873013}</style><details><summary>Compare the 10 traditions across all 25 ideas</summary><p class="hint">S = source support · P = reported practice · R = explicit rejection by a cited source. A dot means no included record. Each symbol opens one matched context. Other contexts may differ. Scroll sideways for more traditions.</p><div style="overflow:auto"><table id="coverage"><thead><tr><th>Afterlife proposition</th><th>Christianity</th><th>Hinduism</th><th>Buddhism</th><th>Judaism</th><th>Islam</th><th>Jainism</th><th>Bahá’í Faith</th><th>Sikhism</th><th>Zoroastrianism</th><th>Shinto</th></tr></thead><tbody><tr><th>AFT-001 · Existence continues after bodily death.</th><td><button class="cell" data-o="obs-a44f65fe6e042b6d8778a731" aria-label="Christianity AFT-001 S">S</button></td><td><button class="cell" data-o="obs-b799537818a48c620c9618e8" aria-label="Hinduism AFT-001 S">S</button></td><td><button class="cell" data-o="obs-f88e5bbd02168f21a95387d1" aria-label="Buddhism AFT-001 S">S</button></td><td><button class="cell" data-o="obs-f5eec3a34387a3a84ec5801d" aria-label="Judaism AFT-001 S">S</button></td><td>·</td><td><button class="cell" data-o="obs-8e812b6280e4f7dfd276293f" aria-label="Jainism AFT-001 S">S</button></td><td><button class="cell" data-o="obs-ed36842c00088a4415b11b45" aria-label="Bahá’í Faith AFT-001 S">S</button></td><td>·</td><td><button class="cell" data-o="obs-cc8a0f3361b9ee4c46c4c855" aria-label="Zoroastrianism AFT-001 S">S</button></td><td>·</td></tr><tr><th>AFT-002 · A heavenly realm exists.</th><td><button class="cell" data-o="obs-4129c5a97f55da177f498a53" aria-label="Christianity AFT-002 S">S</button></td><td><button class="cell" data-o="obs-2b8d6f33a853066427bb57c2" aria-label="Hinduism AFT-002 S">S</button></td><td><button class="cell" data-o="obs-9e32fd9e07ec4b94b00bb883" aria-label="Buddhism AFT-002 S">S</button></td><td><button class="cell" data-o="obs-65820b219b890c6ee58a4ba9" aria-label="Judaism AFT-002 S">S</button></td><td><button class="cell" data-o="obs-786459eefa1d3b3502a51de7" aria-label="Islam AFT-002 S">S</button></td><td><button class="cell" data-o="obs-59ae26a86afbaaae58b9207c" aria-label="Jainism AFT-002 S">S</button></td><td>·</td><td>·</td><td><button class="cell" data-o="obs-8d2709766ee2da400f1eedd5" aria-label="Zoroastrianism AFT-002 S">S</button></td><td>·</td></tr><tr><th>AFT-003 · A hellish realm exists.</th><td><button class="cell" data-o="obs-26ca2e22d13d00ac711b4d47" aria-label="Christianity AFT-003 S">S</button></td><td><button class="cell" data-o="obs-5f2992ad1b16ae059dfc2815" aria-label="Hinduism AFT-003 S">S</button></td><td><button class="cell" data-o="obs-23229604490758203cf771e5" aria-label="Buddhism AFT-003 S">S</button></td><td><button class="cell" data-o="obs-28779eaebe499d9f145cb8fc" aria-label="Judaism AFT-003 S">S</button></td><td><button class="cell" data-o="obs-f87156b85d93dfa21ae710e8" aria-label="Islam AFT-003 S">S</button></td><td><button class="cell" data-o="obs-6f68193a8e5310b328fe4ccc" aria-label="Jainism AFT-003 S">S</button></td><td>·</td><td>·</td><td><button class="cell" data-o="obs-0eab65a08b9d6dea44835fc3" aria-label="Zoroastrianism AFT-003 S">S</button></td><td>·</td></tr><tr><th>AFT-004 · People may be reborn in this world after death.</th><td><button class="cell" data-o="obs-97290c7d3ddb8661e4cdf096" aria-label="Christianity AFT-004 R">R</button></td><td><button class="cell" data-o="obs-8a978da7aafd70f84e4667d0" aria-label="Hinduism AFT-004 S">S</button></td><td><button class="cell" data-o="obs-cf280a13c8e6322051a75fd9" aria-label="Buddhism AFT-004 S">S</button></td><td>·</td><td>·</td><td><button class="cell" data-o="obs-5dc1864713e05adb05e4b675" aria-label="Jainism AFT-004 S">S</button></td><td>·</td><td><button class="cell" data-o="obs-622ae315ceca8e0fe4099c23" aria-label="Sikhism AFT-004 S">S</button></td><td>·</td><td>·</td></tr><tr><th>AFT-005 · Rebirth can occur in animal or plant form.</th><td>·</td><td><button class="cell" data-o="obs-664f35d9a263228c5cfe0616" aria-label="Hinduism AFT-005 S">S</button></td><td><button class="cell" data-o="obs-eb4e2243c15e297a40b715ac" aria-label="Buddhism AFT-005 S">S</button></td><td>·</td><td>·</td><td><button class="cell" data-o="obs-d0a0a6869d6d23de476cdd2d" aria-label="Jainism AFT-005 S">S</button></td><td>·</td><td>·</td><td>·</td><td>·</td></tr><tr><th>AFT-006 · Actions have consequences that affect future rebirth.</th><td>·</td><td><button class="cell" data-o="obs-1748380cb10db4b4b4957f13" aria-label="Hinduism AFT-006 S">S</button></td><td><button class="cell" data-o="obs-d5fd9c9d35f9bf451f53d85f" aria-label="Buddhism AFT-006 S">S</button></td><td>·</td><td>·</td><td><button class="cell" data-o="obs-16f6d01eafc65fcf0e392c44" aria-label="Jainism AFT-006 S">S</button></td><td>·</td><td>·</td><td>·</td><td>·</td></tr><tr><th>AFT-007 · Supernatural punishment may take place after death.</th><td><button class="cell" data-o="obs-012c6ab6ff8ff57c7886825d" aria-label="Christianity AFT-007 S">S</button></td><td>·</td><td>·</td><td>·</td><td><button class="cell" data-o="obs-cd2ddae4a7bc76cbce3cae28" aria-label="Islam AFT-007 S">S</button></td><td>·</td><td>·</td><td>·</td><td><button class="cell" data-o="obs-9ac85729cd9e44a394decf47" aria-label="Zoroastrianism AFT-007 S">S</button></td><td>·</td></tr><tr><th>AFT-008 · Supernatural reward may occur after death.</th><td><button class="cell" data-o="obs-4557d3db2f44c052fed3381b" aria-label="Christianity AFT-008 S">S</button></td><td><button class="cell" data-o="obs-5b6c25ad6c364d119bfaa1e6" aria-label="Hinduism AFT-008 S">S</button></td><td>·</td><td>·</td><td><button class="cell" data-o="obs-47a1cf49ab8607920a79e0b5" aria-label="Islam AFT-008 S">S</button></td><td>·</td><td>·</td><td>·</td><td><button class="cell" data-o="obs-f6b3eacb78b43c9dad463014" aria-label="Zoroastrianism AFT-008 S">S</button></td><td>·</td></tr><tr><th>AFT-009 · Postmortem reward may consist in perpetual happiness.</th><td><button class="cell" data-o="obs-e85cde08e83c475c08309822" aria-label="Christianity AFT-009 S">S</button></td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td></tr><tr><th>AFT-010 · Cremation is an established funerary practice.</th><td>·</td><td><button class="cell" data-o="obs-0c63bdaba2a38c521e3d1a64" aria-label="Hinduism AFT-010 P">P</button></td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td><button class="cell" data-o="obs-f0af4fd14b103403f438bada" aria-label="Sikhism AFT-010 S">S</button></td><td>·</td><td>·</td></tr><tr><th>AFT-011 · Mummification is an established funerary practice.</th><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td></tr><tr><th>AFT-012 · Burial of the dead is an established funerary practice.</th><td><button class="cell" data-o="obs-034e4519b4054c2cea97731b" aria-label="Christianity AFT-012 P">P</button></td><td>·</td><td>·</td><td><button class="cell" data-o="obs-a9c7a57ea61cdf0c8a9c8521" aria-label="Judaism AFT-012 P">P</button></td><td><button class="cell" data-o="obs-67399b0397d3bcffe31a701a" aria-label="Islam AFT-012 P">P</button></td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td></tr><tr><th>AFT-013 · Secondary burial is an established funerary practice.</th><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td></tr><tr><th>AFT-014 · Objects accompany the deceased in burial.</th><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td></tr><tr><th>AFT-015 · The deceased may receive animal offerings during burial.</th><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td></tr><tr><th>AFT-016 · Human sacrifice occurs in a funerary ritual.</th><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td></tr><tr><th>AFT-017 · Jesus returned to life after his death.</th><td><button class="cell" data-o="obs-71ccd3c5a2960f4e271d4ca4" aria-label="Christianity AFT-017 S">S</button></td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td></tr><tr><th>AFT-018 · The dead will be raised to life.</th><td><button class="cell" data-o="obs-a5c3f94d9aacb0f6cf03956a" aria-label="Christianity AFT-018 S">S</button></td><td>·</td><td>·</td><td><button class="cell" data-o="obs-cffe95b4edc27f505820c2b4" aria-label="Judaism AFT-018 S">S</button></td><td><button class="cell" data-o="obs-79e13c7b35f9c004b9a95156" aria-label="Islam AFT-018 S">S</button></td><td>·</td><td>·</td><td>·</td><td><button class="cell" data-o="obs-3478a612876bc4868862a6ce" aria-label="Zoroastrianism AFT-018 S">S</button></td><td>·</td></tr><tr><th>AFT-019 · Personal sensation ceases permanently at death.</th><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td></tr><tr><th>AFT-020 · Postmortem judgment weighs the heart against maat.</th><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td></tr><tr><th>AFT-021 · A favorable moral judgment after death permits continued existence.</th><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td></tr><tr><th>AFT-022 · A stay in heaven can end when accumulated merit runs out.</th><td>·</td><td><button class="cell" data-o="obs-c6af1b9fa121cb6f4fcf182e" aria-label="Hinduism AFT-022 S">S</button></td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td></tr><tr><th>AFT-023 · A person can return to earthly life after a stay in heaven.</th><td>·</td><td><button class="cell" data-o="obs-43d0417d667dca779b2a0129" aria-label="Hinduism AFT-023 S">S</button></td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td></tr><tr><th>AFT-024 · Heaven can denote spiritual nearness to God.</th><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td><button class="cell" data-o="obs-af3871e0df8c56b48f5815e2" aria-label="Bahá’í Faith AFT-024 S">S</button></td><td>·</td><td>·</td><td>·</td></tr><tr><th>AFT-025 · Hell can denote spiritual distance from God.</th><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td><button class="cell" data-o="obs-dca433c54465ad8d5972281d" aria-label="Bahá’í Faith AFT-025 S">S</button></td><td>·</td><td>·</td><td>·</td></tr></tbody></table></div></details><div id="aft" style="margin-top:15px"></div></section></div>
 <div id="explorer">
 <div class=toolbar><label>Find a tradition or idea<input type=search id=search placeholder="Try Jain, fasting, baptism…"></label><label>Proposition<select id=prop></select></label><label>Evidence filter<select id=filter><option value=direct>Direct evidence</option><option value=inferred>Inferred only</option><option value=all selected>All evidence</option><option value=quotes>Exact excerpts only</option><option value=full>Direct support only</option><option value=close>Close direct support only</option><option value=strict>Close + different source ID</option></select></label></div>
@@ -173,9 +212,122 @@ $('none').onclick=()=>{for(let c of checked.values())c.checked=false;redraw()};
 $('reset').onclick=()=>{for(let [f,c] of checked)c.checked=defaults.includes(f);$('pin').checked=false;redraw()};
 $('pin').onchange=redraw;$('focusH').onclick=()=>select('Hinduism','AFT-002');$('clear').onclick=()=>select();redraw()
 for(let [p,title,n] of allAft){let b=e('button',p+'  ·  '+title);b.append(e('b',n?n+' contexts':'Held'));b.disabled=!n;b.onclick=()=>{code=p;active=p==='AFT-002'?'gita-rebirth':'';$('search').value='';$('filter').value='direct';location.hash='explore';route();rebuild();window.scrollTo(0,0)};$('aft').append(b)}
+let pickedPair=''
+function metrics(groups,ideas,allow){
+ const sets=groups.map(f=>new Set(ideas.filter(p=>evidenceKinds.get(f+'|'+p)>(allow?0:1))))
+ const pairs=[],active=new Set(sets.flatMap(s=>[...s]))
+ let cycles=0,links=0
+ sets.forEach((s,i)=>{
+  links+=s.size
+  for(let j=i+1;j<sets.length;j++){
+   const common=[...s].filter(p=>sets[j].has(p)),k=common.length,u=s.size+sets[j].size-k
+   pairs.push({i,right:j,common,shared:k,u,j:u?k/u:null,cycles:k*(k-1)/2,key:groups[i]+'|'+groups[j]})
+   cycles+=k*(k-1)/2
+  }
+ })
+ return {groups,ideas,sets,pairs,links,cycles,active}
+}
+function structures(m){
+ const masks=new Set(),columns=[]
+ for(let p of m.active){
+  const b=m.sets.reduce((a,s,i)=>s.has(p)?a|(1<<i):a,0)
+  columns.push([p,b])
+  if(!(b&(b-1))||masks.has(b))continue
+  for(let a of [...masks]){let x=a&b;if(x&(x-1))masks.add(x)}
+  masks.add(b)
+ }
+ return [...masks].map(b=>({fs:m.groups.filter((f,i)=>b&(1<<i)),ps:columns.filter(([p,x])=>(x&b)===b).map(([p])=>p)})).filter(x=>x.ps.length>=2).sort((a,b)=>b.fs.length*b.ps.length-a.fs.length*a.ps.length||b.fs.length-a.fs.length)
+}
+function analyze(){
+ const L=[...checked].filter(([f,c])=>c.checked).map(([f])=>f),allow=$('infer').checked
+ $('withRules').checked=allow
+ const P=$('domain').value==='shown'?vertices.filter(v=>v.dataset.p).map(v=>v.dataset.p):Object.keys(catalogue)
+ const d=metrics(L,P,false),m=allow?metrics(L,P,true):d,both=allow?m:metrics(L,P,true)
+ const fmt=x=>x.toLocaleString('en-US'),pct=x=>x==null?'—':(x*100).toFixed(1)+'%'
+ const tiles=$('statsA');tiles.replaceChildren()
+ for(let [n,label] of [[L.length,'Groups'],[m.active.size+' / '+P.length,'Ideas linked'],[m.links,'Links'],[pct(L.length*P.length?m.links/(L.length*P.length):null),'Density'],[fmt(m.cycles),'4-cycles']]){
+  let box=e('div','');box.append(e('strong',String(n)),e('span',label));tiles.append(box)
+ }
+ const story=$('story'),bars=$('bars');story.replaceChildren();bars.replaceChildren()
+ const common=[...m.active].filter(p=>m.sets.every(s=>s.has(p)))
+ if(L.length<2)story.append(e('p','Choose at least two groups on the graph to compare their neighborhoods.'))
+ else{
+  story.append(e('p',common.length?'Linked to every selected group — '+common.map(p=>catalogue[p]).join(' '):'No single idea has a positive link to every selected group in this view.'))
+  const note=e('div','Holding these '+P.length+' ideas fixed, including inferences changes links from '+d.links+' to '+both.links+' and 4-cycles from '+fmt(d.cycles)+' to '+fmt(both.cycles)+'. '+(d.cycles?'That is a '+((both.cycles/d.cycles-1)*100).toFixed(1)+'% increase in cycles. ':'')+'One new edge can complete many cycles.');note.className='note';story.append(note)
+ }
+ const ordered=L.map((f,i)=>[f,m.sets[i].size]).sort((a,b)=>b[1]-a[1])
+ for(let [f,n] of ordered){let b=e('div','');b.className='bar';b.style.width=100*n/(ordered[0][1]||1)+'%';bars.append(e('span',f),b,e('b',String(n)))}
+ $('pairPanel').hidden=$('blocks').hidden=$('pairsCSV').disabled=L.length<2
+ if(L.length<2)return
+ const metric=$('score').value||'shared'
+ $('reading').textContent={shared:'Counts ideas linked to both groups. Groups with more records have more opportunities to overlap.',j:'The percentage of ideas linked to either group that are linked to both. Small samples can yield high percentages.',cycles:'Each choice of two shared ideas forms a 4-cycle with the two groups.'}[metric]
+ const sorted=m.pairs.slice().sort((a,b)=>(b[metric]??-1)-(a[metric]??-1)||b.shared-a.shared)
+ const peak=sorted[0][metric]||1
+ function evidence(ps,fs){
+  let list=e('div','')
+  for(let p of ps){
+   let row=e('div','');row.className='row';row.append(e('span',p+' · '+catalogue[p]))
+   for(let f of fs){
+    let b=e('button',f+(evidenceKinds.get(f+'|'+p)===1?' · inferred':' ↗'));b.onclick=()=>openSource(p,f);row.append(b)
+   }
+   list.append(row)
+  }
+  return list
+ }
+ const best=m.pairs.slice().sort((a,b)=>(b.j??-1)-(a.j??-1)||b.shared-a.shared)[0]
+ if(best.shared){
+  let ties=m.pairs.filter(x=>x.j===best.j).length
+  let see=e('button','Inspect overlap ↓');see.onclick=()=>show(best,true)
+  story.append(e('p',L[best.i]+' and '+L[best.right]+' share '+best.shared+' of '+best.u+' distinct linked ideas ('+pct(best.j)+'). '+(ties>1?ties+' pairs tie for the highest Jaccard overlap.':m.pairs.length>1?'This is the highest Jaccard overlap in this selection.':'')),see)
+ }
+ const cells=[],table=e('table',''),head=e('thead',''),tr=e('tr',''),body=e('tbody','')
+ tr.append(e('th','Group'));L.forEach((f,i)=>{let h=e('th',String(i+1));h.title=f;tr.append(h)});head.append(tr);table.append(head,body)
+ const show=(r,scroll)=>{
+  pickedPair=r.key
+  for(let [b,x] of cells)b.className=x===r?'chosen':''
+  let fs=[L[r.i],L[r.right]],v=$('pairView'),direct=d.pairs.find(x=>x.key===r.key)
+  v.replaceChildren(e('h2',fs.join(' × ')),e('p',r.shared+' shared out of '+r.u+' distinct ideas · Jaccard '+pct(r.j)+' · '+fmt(r.cycles)+' four-cycles'))
+  let note=e('div',fs[0]+' has '+m.sets[r.i].size+' linked ideas and '+fs[1]+' has '+m.sets[r.right].size+'. '+direct.shared+' shared ideas have direct evidence on both sides. '+(r.shared>=2?'For example, '+r.common.slice(0,2).join(' and ')+' form a 4-cycle with this pair.':'Two shared ideas are needed for a 4-cycle.'));note.className='note';v.append(note)
+  if(r.shared)v.append(e('small','Shared ideas · select a group for the source'),evidence(r.common,fs))
+  if(scroll)v.scrollIntoView({block:'start'})
+ }
+ L.forEach((f,i)=>{
+  let row=e('tr','');row.append(e('th',(i+1)+'  '+f))
+  L.forEach((g,j)=>{
+   let td=e('td','');row.append(td)
+   if(i===j){td.textContent='·';td.style.textAlign='center';return}
+   const r=m.pairs.find(x=>x.i===Math.min(i,j)&&x.right===Math.max(i,j)),n=r[metric]
+   let b=e('button',metric==='j'?pct(n):String(n));b.title=f+' × '+g+' · '+b.textContent;b.setAttribute('aria-label',b.title)
+   if(metric==='j')b.style.width='59px';b.style.background='hsl(172 47% '+(96-72*n/peak)+'%)';b.style.color=n/peak>.63?'white':'#102e31'
+   b.onclick=()=>show(r,true);cells.push([b,r]);td.append(b)
+  });body.append(row)
+ })
+ $('heat').replaceChildren(table);show(sorted.find(x=>x.key===pickedPair)||sorted[0],false)
+ const blocks=structures(m),list=$('blockList');list.replaceChildren(e('p',blocks.length+' sets with at least two groups and two ideas, ordered by number of links.'))
+ let index=0,more=e('button','Show more sets')
+ function batch(){
+  for(let end=Math.min(index+5,blocks.length);index<end;index++){
+   let {fs,ps}=blocks[index],det=e('details','')
+   det.append(e('summary',fs.length+' × '+ps.length+'  ·  '+fs.join(', ')))
+   det.ontoggle=()=>{if(det.open&&det.children.length===1)det.append(evidence(ps,fs))}
+   list.append(det)
+  }
+  if(index<blocks.length)list.append(more)
+ }
+ more.onclick=()=>{more.remove();batch()};batch()
+ $('pairsCSV').onclick=()=>{
+  const rows=[['group_a','group_b','ideas_in_scope','include_inferences','degree_a','degree_b','shared','union','jaccard','four_cycles','direct_shared','shared_codes','scope_codes'],...m.pairs.map((r,i)=>[L[r.i],L[r.right],P.length,allow,m.sets[r.i].size,m.sets[r.right].size,r.shared,r.u,r.j??'',r.cycles,d.pairs[i].shared,r.common.join('|'),P.join('|')])]
+  let a=e('a',''),url=URL.createObjectURL(new Blob([rows.map(row=>row.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}))
+  a.href=url;a.download='BeliefGraph-pairs.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
+ }
+}
+$('domain').onchange=$('score').onchange=()=>{pickedPair='';analyze()}
+$('withRules').onchange=()=>{$('infer').checked=$('withRules').checked;redraw();analyze()}
+$('changeSet').onclick=()=>showPicker(true)
+
 function route(){
- let page=location.hash.slice(1)||'explore';$('audit').hidden=page!='audit'
- $('compare').hidden=page!='graph';$('after').hidden=page!='afterlife';$('explorer').hidden=page=='graph'||page=='afterlife'||page=='audit'
+ let page=location.hash.slice(1)||'explore';$('audit').hidden=page!='audit';$('analysis').hidden=page!='analysis';if(page==='analysis')analyze()
+ $('compare').hidden=page!='graph';$('after').hidden=page!='afterlife';$('explorer').hidden=page=='graph'||page=='afterlife'||page=='audit'||page=='analysis'
  for(let a of document.querySelectorAll('nav a'))a.setAttribute('aria-current',a.hash=='#'+page);
  if(!$('explorer').hidden)requestAnimationFrame(wires)
 }
