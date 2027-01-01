@@ -59,21 +59,37 @@ nav a:focus-visible,.discover:focus-visible{outline:3px solid #b46512;outline-of
 <section>
 <div class="flex"><small>Graph theory &nbsp; / &nbsp; Evidence network</small><a href="#graph" id="changeSet">Change traditions ↗</a></div>
 <h2>Graph Analysis</h2>
+<p>Imagine giving each tradition a list of the ideas and practices we have evidence for. The graph draws one line for each item on a list. Here you can see where the lists overlap and check the sources behind each match.</p>
+<style>
+#analysis .guide{background:#f4f7f5;border-radius:12px;padding:14px 17px;margin:12px 0}
+#analysis .guide summary{color:#12584f;padding:2px 0;font-size:17px}
+#analysis .strip{display:flex;height:16px;overflow:hidden;border-radius:6px;gap:2px;margin:14px 0 8px}
+#analysis .parts{display:flex;gap:8px 20px;flex-wrap:wrap;font-size:14px}
+#analysis .parts b{border-left:9px solid;padding-left:7px}
+#analysis .example{display:grid;grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr));gap:4px;align-items:stretch;font-size:14px;margin:10px 0;overflow-wrap:anywhere}
+#analysis .example>*{padding:8px;background:white;border-radius:5px}
+#analysis .example strong{background:#daf0e7;text-align:center;color:#105c4f}
+</style>
 <div class="flex"><label>Analyze <select id="domain"><option value="full">Full catalogue</option><option value="shown">Ideas shown on graph</option></select></label>
 <label><input type="checkbox" id="withRules"> Include inferred links</label>
 <button id="pairsCSV">Export pairs ↓</button></div>
-<div id="statsA" class="tiles"></div><div id="story"></div>
-<p class="hint">Each positive link counts once. Missing documentation and scoped rejections contribute no positive links. Unequal research coverage and overlapping definitions can change the results. Degree measures documentation, never importance or agreement among all adherents.</p>
+<div id="statsA" class="tiles"></div><details class="guide" open><summary>How to read these numbers</summary>
+<p id="plainCount"></p>
+<p><b>What is a 4-cycle?</b> Pick two traditions. If both lists include the same two ideas, you can follow four lines back to where you started. Each different pair of shared ideas gives another loop. The total above counts these loops across all pairs of traditions.</p>
+<p><b>What does “inferred” mean?</b> A source might mention daily prayer. We can then count prayer in general, even if it has no separate entry. The reverse doesn’t work. Knowing that people pray tells us nothing about how often.</p>
+<p><b>Try it.</b> Switch between the full catalogue and the ideas shown on the graph. The graph usually features widely shared ideas, so you may see more overlap there.</p></details>
+<div id="story"></div>
+<p class="hint">A link can come from one community or text. It does not mean everyone in a tradition agrees. A missing link often means we still need evidence. Check Coverage for known rejections in the default groups.</p>
 </section>
-<section id="pairPanel"><div class="flex"><h2>Pairwise overlap</h2><label>Cell value <select id="score"><option value="shared">Shared ideas</option><option value="j">Jaccard %</option><option value="cycles">4-cycles</option></select></label></div>
-<p id="reading"></p><p class="hint">Choose a cell to inspect its evidence. Numbers across the top match the numbered rows. Darker cells have higher values in this view.</p>
+<section id="pairPanel"><div class="flex"><h2>Which traditions share ideas?</h2><label>Cell value <select id="score"><option value="shared">Shared ideas</option><option value="j">Jaccard %</option><option value="cycles">4-cycles</option></select></label></div>
+<p id="reading"></p><p class="hint">Find one tradition on the left and the other by its number across the top. Select the box where they meet to see the shared ideas and sources. Darker boxes mean higher values for the measure you chose.</p>
 <div class="scroll" id="heat"></div>
 <div id="pairView"></div></section>
 <section id="blocks"><small>Maximal complete bipartite subgraphs</small><h2>Shared sets of ideas</h2>
-<p>Every group in a set connects to every idea listed. Adding any other selected group or idea would break that property. Sets may overlap.</p>
+<p>Read “3 × 9” as three traditions that all share the same nine ideas. Mathematicians call this a biclique. “Maximal” means you cannot add another tradition or idea from this view and still keep every connection. Many such sets can overlap. Open one to explore the evidence.</p>
 <div id="blockList"></div></section>
-<section><small>Degree distribution by group</small><h2>How much is documented?</h2><div id="bars" class="bars"></div>
-<details><summary>How to interpret the calculations</summary>
+<section><small>Degree distribution by group</small><h2>How much is documented?</h2><p>The number of lines touching a point is called its <b>degree</b>. For a tradition, that’s the length of its list. For an idea, it’s the number of traditions that list it. A longer bar may simply mean researchers have covered that tradition more thoroughly.</p><div id="bars" class="bars"></div>
+<details><summary>Show the mathematical formulas</summary>
 <p>For groups A and B, their neighbors are all ideas linked to each. Let k count common neighbors and u count distinct ideas across both. Jaccard overlap equals k / u and is undefined when u is zero. A zero score cannot establish disagreement.</p>
 <p>Each pair of common neighbors forms one 4-cycle with A and B. This gives k(k − 1) / 2 cycles per pair. Summing over unordered pairs counts each cycle once. A single broad idea can connect many groups but cannot form a cycle alone.</p>
 <p>Density divides the link count by groups × ideas in the chosen domain, including unlinked ideas. The graph view can favor high-degree ideas. The direct comparison holds the current idea list fixed. Derived links may follow from more specific claims and are dependent on their sources. Grouping different communities can produce patterns that no single community exhibits.</p>
@@ -269,11 +285,13 @@ function analyze(){
   let box=e('div','');box.append(e('strong',String(n)),e('span',label));tiles.append(box)
  }
  const story=$('story'),bars=$('bars');story.replaceChildren();bars.replaceChildren()
+ const possible=L.length*P.length
+ $('plainCount').textContent=possible?'Imagine a table with '+L.length+' rows for traditions and '+P.length+' columns for ideas. We can tick '+fmt(m.links)+' of the '+fmt(possible)+' boxes. The share of boxes ticked is called density ('+pct(m.links/possible)+'). Of the '+P.length+' ideas, '+m.active.size+' appear on at least one list.':'Select a tradition and at least one idea to calculate density.'
  const common=[...m.active].filter(p=>m.sets.every(s=>s.has(p)))
- if(L.length<2)story.append(e('p','Choose at least two groups on the graph to compare their neighborhoods.'))
+ if(L.length<2)story.append(e('p','Choose at least two groups on the graph to compare their lists.'))
  else{
   story.append(e('p',common.length?'Linked to every selected group — '+common.map(p=>catalogue[p]).join(' '):'No single idea has a positive link to every selected group in this view.'))
-  const note=e('div','Holding these '+P.length+' ideas fixed, including inferences changes links from '+d.links+' to '+both.links+' and 4-cycles from '+fmt(d.cycles)+' to '+fmt(both.cycles)+'. '+(d.cycles?'That is a '+((both.cycles/d.cycles-1)*100).toFixed(1)+'% increase in cycles. ':'')+'One new edge can complete many cycles.');note.className='note';story.append(note)
+  const note=e('div','Holding these '+P.length+' ideas fixed, including inferences changes links from '+d.links+' to '+both.links+' and 4-cycles from '+fmt(d.cycles)+' to '+fmt(both.cycles)+'. '+(d.cycles?'The cycle count changes by '+((both.cycles/d.cycles-1)*100).toFixed(1)+'%. ':'')+'If two groups already share three ideas, a fourth shared idea pairs with each of those three. That adds three new loops.');note.className='note';story.append(note)
  }
  const ordered=L.map((f,i)=>[f,m.sets[i].size]).sort((a,b)=>b[1]-a[1])
  for(let [f,n] of ordered){let b=e('div','');b.className='bar';b.style.width=100*n/(ordered[0][1]||1)+'%';bars.append(e('span',f),b,e('b',String(n)))}
@@ -307,7 +325,26 @@ function analyze(){
   for(let [b,x] of cells)b.className=x===r?'chosen':''
   let fs=[L[r.i],L[r.right]],v=$('pairView'),direct=d.pairs.find(x=>x.key===r.key)
   v.replaceChildren(e('h2',fs.join(' × ')),e('p',r.shared+' shared out of '+r.u+' distinct ideas · Jaccard '+pct(r.j)+' · '+fmt(r.cycles)+' four-cycles'))
-  let note=e('div',fs[0]+' has '+m.sets[r.i].size+' linked ideas and '+fs[1]+' has '+m.sets[r.right].size+'. '+direct.shared+' shared ideas have direct evidence on both sides. '+(r.shared>=2?'For example, '+r.common.slice(0,2).join(' and ')+' form a 4-cycle with this pair.':'Two shared ideas are needed for a 4-cycle.'));note.className='note';v.append(note)
+  const guide=e('div','');guide.className='guide'
+  guide.append(e('b','What does this percentage mean?'))
+  if(r.u){
+   const strip=e('div',''),parts=e('div','')
+   strip.className='strip';parts.className='parts';strip.setAttribute('aria-hidden','true')
+   for(let [name,n,color] of [[fs[0]+' only',m.sets[r.i].size-r.shared,'#526a93'],['Both lists',r.shared,'#107362'],[fs[1]+' only',m.sets[r.right].size-r.shared,'#b36b25']]){
+    if(n){let segment=e('span','');segment.style.flex=String(n);segment.style.background=color;strip.append(segment)}
+    let key=e('b',name+' · '+n);key.style.borderLeftColor=color;parts.append(key)
+   }
+   guide.append(strip,parts,e('p','Combine the two lists and count each idea once. That gives '+r.u+' distinct '+(r.u===1?'idea':'ideas')+'. The two lists share '+r.shared+', so their overlap is '+r.shared+' ÷ '+r.u+' = '+pct(r.j)+'. This is called Jaccard overlap. It measures only what we have recorded.'))
+  }else guide.append(e('p','Both lists are empty, so there is no percentage to calculate.'))
+  if(r.shared>direct.shared)guide.append(e('p','With direct evidence alone, the shared count is '+direct.shared+'. The count rises by '+(r.shared-direct.shared)+' when we include inferred links.'))
+  if(r.shared>=2){
+   guide.append(e('b','One 4-cycle in this comparison'))
+   const grid=e('div','');grid.className='example'
+   grid.append(e('b','Shared idea'),e('b',fs[0]),e('b',fs[1]))
+   for(let p of r.common.slice(0,2))grid.append(e('span',catalogue[p]),e('strong','✓'),e('strong','✓'))
+   guide.append(grid,e('p','Start at '+fs[0]+'. Follow the first idea to '+fs[1]+', then follow the second idea back to '+fs[0]+'. The four check marks show the four links in that loop. '+(r.shared>2?'With '+r.shared+' shared ideas, there are '+fmt(r.cycles)+' ways to pick two. Each gives one loop.':'These two ideas give exactly one loop.')))
+  }else guide.append(e('p','A loop needs two shared ideas. These lists share '+(r.shared?'only one':'none')+', so there are no 4-cycles for this pair.'))
+  v.append(guide)
   if(r.shared)v.append(e('small','Shared ideas · select a group for the source'),evidence(r.common,fs))
   if(scroll)v.scrollIntoView({block:'start'})
  }
