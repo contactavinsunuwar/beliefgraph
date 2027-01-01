@@ -6,7 +6,26 @@
 [hidden]{display:none!important}nav{display:flex;gap:6px;margin:20px 0;flex-wrap:wrap}nav a{font-size:14px;font-weight:600;padding:10px 17px;text-decoration:none;border-radius:8px;background:#e0eae6}nav a[aria-current=true]{color:white;background:#134c4b}
 #network{position:static;display:block;width:100%;height:auto;min-width:850px}#netbox{overflow:auto}#network .arc,#network .vertex{cursor:pointer;transition:opacity .14s}#network .arc:hover{stroke-width:5;stroke-opacity:1}#network .vertex:hover rect,#network .vertex:focus rect{stroke:#155958;stroke-width:2px}.tools button,#related button,#aft button{width:auto;padding:8px 14px;font-size:14px}.tools,#related,#aft{display:flex;gap:8px;flex-wrap:wrap}#related button,#aft button{background:#f1f6f4}#aft button{width:100%;display:flex;justify-content:space-between;gap:20px}#aft button:disabled{background:#f6f4ee;cursor:default;color:#665f56}#aft b{white-space:nowrap}summary{cursor:pointer;color:#106256;font-weight:600}#selection{border-top:1px solid #d9e3df;padding:14px 0 0}#selection h2{font-size:20px}#netbox{margin:10px 0}.sub{padding:10px;background:#f6f3e9;border-radius:8px;font-size:14px}#jump{color:#146358;font-weight:bold}#sourcesTop{scroll-margin-top:12px}
 </style>
-<nav><a href="#explore">Evidence explorer</a><a href="#graph"><span id="navcount">10 × 15</span> graph</a><a href="#analysis">Analysis</a><a href="#afterlife">Afterlife index</a><a href="#audit">Coverage</a></nav><style>
+<style>
+nav{align-items:stretch;gap:7px;margin:18px 0}
+nav a{display:flex;align-items:center;justify-content:center;gap:5px;padding:11px 14px;color:#225450;border:1px solid transparent}
+nav a:hover{border-color:#427665}
+nav a.primary{font-size:15px;font-weight:700}
+nav a.insights,.discover{color:#553787;background:#f1ebfc;border:1px solid #b9a3de}
+nav a.insights[aria-current=true],.discover:hover{background:#57358b;color:#fff;border-color:#57358b}
+.insights i{display:inline-block;width:17px;height:16px;background:linear-gradient(currentColor,currentColor) left bottom/4px 40% no-repeat,linear-gradient(currentColor,currentColor) center bottom/4px 100% no-repeat,linear-gradient(currentColor,currentColor) right bottom/4px 70% no-repeat;margin-right:3px}
+.discover{display:flex;align-items:center;justify-content:space-between;gap:14px;border-radius:10px;padding:12px 16px;text-decoration:none;font-size:14px;margin:15px 0}
+.discover b{white-space:nowrap}
+nav a:focus-visible,.discover:focus-visible{outline:3px solid #b46512;outline-offset:3px}
+@media(max-width:820px){
+ nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+ nav a{grid-column:span 2;padding:8px 2px;font-size:12px;text-align:center;line-height:1.2;min-height:44px}
+ nav a.primary{grid-column:span 3;font-size:14px;min-height:48px}
+ .discover{align-items:flex-start;flex-direction:column-reverse;gap:4px;padding:12px}
+}
+@media(max-width:390px){nav a.primary{font-size:13px}.insights i{display:none}}
+</style>
+<nav aria-label="BeliefGraph views"><a class="primary" href="#graph"><span id="navcount">10 × 15</span> Graph</a><a class="primary insights" href="#analysis"><i aria-hidden="true"></i>Graph Analysis</a><a href="#explore">Evidence explorer</a><a href="#afterlife">Afterlife index</a><a href="#audit">Coverage</a></nav><style>
 #auditList button{display:flex;gap:14px;justify-content:space-between;align-items:center;margin:5px 0;font-size:14px}
 #auditList span{color:#176c57;font-size:12px;font-weight:700;min-width:90px;text-align:right}
 #auditList button:disabled{background:#f4f5f3;color:#546165;cursor:default}
@@ -39,7 +58,7 @@
 <div id="analysis" hidden>
 <section>
 <div class="flex"><small>Graph theory &nbsp; / &nbsp; Evidence network</small><a href="#graph" id="changeSet">Change traditions ↗</a></div>
-<h2>What connects these traditions?</h2>
+<h2>Graph Analysis</h2>
 <div class="flex"><label>Analyze <select id="domain"><option value="full">Full catalogue</option><option value="shown">Ideas shown on graph</option></select></label>
 <label><input type="checkbox" id="withRules"> Include inferred links</label>
 <button id="pairsCSV">Export pairs ↓</button></div>
@@ -63,6 +82,7 @@
 <div id="compare" hidden><section>
 <div class="flex"><small><span id="count" aria-live="polite"></span></small><div class="tools"><button id="pray">Trace prayer</button><button id="focusH">Hinduism × heaven</button><button id="clear">Clear highlight</button></div></div>
 <h2>Shared ideas by degree</h2>
+<a class="discover" href="#analysis"><span>Compare your selected traditions in a heatmap and explore shared ideas and 4-cycles.</span><b>Open Graph Analysis →</b></a>
 <p class="hint">Degree counts the selected traditions connected to each idea. Highest degree appears first, with ties sorted by code. Select a tradition or an idea to trace its links. Choose a line to inspect the evidence. On small screens, scroll sideways.</p>
 <style>
 #pickbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0}#pickbar button,#choices button{width:auto;font-size:14px;padding:9px 13px;text-align:center}#edit{background:#155e56;color:white}#choices{border:1px solid #cbdcd6;border-radius:12px;padding:16px;background:#f7faf8;margin:0 0 12px}#options{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:7px}#options label{display:flex;align-items:center;gap:8px;padding:8px;border-radius:7px;background:white;cursor:pointer;border:1px solid #d6e3df}#options label:has(:checked){background:#dceee6;border-color:#a6cdbb}#options input,#pin{width:17px;height:17px}#options small{grid-column:1/-1;margin:8px 0 1px}#pickbar label{display:flex;align-items:center;gap:5px}#network .vertex{outline-offset:1px}#network{min-width:815px}#network .arc{pointer-events:stroke}
